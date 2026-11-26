@@ -1,0 +1,20 @@
+measure_id;label;dimension;subdimension;unit;author;comment
+E_elec_ren;Electricity consumption from renewable sources;Environmental;Climate Change;MWh;Standard;z.B. Oekostrom-PPA, PV
+E_elec_nonren;Electricity consumption from non-renewable sources;Environmental;Climate Change;MWh;Standard;Netzstrom fossil
+E_gas;Natural gas consumption;Environmental;Climate Change;MWh;Standard;v.a. Lacktrockner
+E_heat;Purchased heat consumption;Environmental;Climate Change;MWh;Standard;Fernwaerme, Hallenheizung
+E_fuel;Fuel consumption;Environmental;Climate Change;MWh;Standard;Diesel/LPG, z.B. Stapler, Erstbefuellung
+W_rec;Recycled waste;Environmental;Resource Use & Circular Economy;t;Standard;v.a. Stahlschrott Karosseriebau
+W_displ;Waste directed to disposal;Environmental;Resource Use & Circular Economy;t;Standard;Verbrennung, Deponie
+W_haz;Hazardous waste;Environmental;Resource Use & Circular Economy;t;Standard;v.a. Lackschlamm, Loesemittel
+WA;Number of work accidents;Social;Own Workforce;count;Standard;
+NE;Number of employees;Social;Own Workforce;FTE;Standard;eigentlich Summe der FTE_k - hier vereinfacht als Messgroesse
+WH_av_pp;Average working hours per person;Social;Own Workforce;h/person;Standard;Durchschnitt - nicht summierbar, daher einmal direkt an C1 gemeldet
+T_reman;Remanufacturing training hours;Social;Own Workforce;h;Standard;
+p_1;Selling price product 1;Economic;Financial Performance;EUR/unit;Standard;Kompaktklasse
+p_2;Selling price product 2;Economic;Financial Performance;EUR/unit;Standard;Mittelklasse
+p_3;Selling price product 3;Economic;Financial Performance;EUR/unit;Standard;SUV
+q_1;Quantity sold product 1;Economic;Financial Performance;units;Standard;
+q_2;Quantity sold product 2;Economic;Financial Performance;units;Standard;
+q_3;Quantity sold product 3;Economic;Financial Performance;units;Standard;
+R;Returns;Economic;Financial Performance;EUR;Standard;Rueckerstattungen fuer Retouren

@@ -1,0 +1,15 @@
+measure_id;label;dimension;subdimension;unit;author;comment
+01-101;Electricity consumption;Environmental;Energy;MWh;Standard;
+01-102;Natural gas consumption;Environmental;Energy;MWh;Standard;
+01-103;District heating consumption;Environmental;Energy;MWh;Standard;
+02-101;Hazardous waste;Environmental;Waste;t;Standard;z.B. NMP-haltige Abfaelle
+02-102;Non-hazardous waste;Environmental;Waste;t;Standard;z.B. Elektroden-Ausschuss
+21-101;Male employees;Social;Workforce;Mitarbeiter;Standard;
+21-102;Female employees;Social;Workforce;Mitarbeiter;Standard;
+21-103;Non-binary employees;Social;Workforce;Mitarbeiter;Standard;
+44-101;CO2 from natural gas combustion;Environmental;Emissions;t CO2;Standard;
+44-102;CO2 from diesel (forklifts, generators);Environmental;Emissions;t CO2;Standard;
+44-103;CO2 from solvent oxidation (NMP);Environmental;Emissions;t CO2;Standard;
+11-101;Electricity costs per unit;Economic;Cost;EUR/unit;Standard;
+11-102;Natural gas costs per unit;Economic;Cost;EUR/unit;Standard;
+11-103;District heating costs per unit;Economic;Cost;EUR/unit;Standard;

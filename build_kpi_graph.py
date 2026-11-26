@@ -1,21 +1,32 @@
 """
-build_kpi_graph.py  (auswahl-basiert, PyVis-Ausgabe)
-----------------------------------------------------
-Der Nutzer liefert NUR Messwerte. Das Programm sucht selbst alle KPIs aus dem
-Katalog, die aus diesen Messwerten berechenbar sind, und zeigt den Graphen in
-einem interaktiven PyVis-Fenster (HTML im Browser).
+build_kpi_graph.py
+--------------------------------------------------------------------
+Der Nutzer liefert NUR Messwerte (je Prozess). Das Programm sucht selbst alle KPIs
+aus dem Katalog, die daraus berechenbar sind, und zeigt den Graphen in einem
+interaktiven PyVis-Fenster (HTML im Browser).
 
-  Resources/kpi_catalogue.csv : ALLE KPI-Vorlagen (Formel, Dimension, Ziel) - der Katalog. Modifizierbar/Anzeigbar mit kpi_catalogue_gui.py
-  Resources/structure.csv     : Fabrik-Struktur (Factory / Line / Cell)
-  Resources/measure_data.csv  : NUR die eingereichten Messwerte (je Messgroesse UND Ort)
+  Resources/kpi_catalogue.csv     : KPI-Vorlagen (Formel, Dimension, Ziel, Ebenen).
+                                    Modifizierbar/Anzeigbar mit kpi_catalogue_gui.py
+  Resources/measure_catalogue.csv : Messgroessen-Vorlagen.
+  Resources/structure.csv         : Struktur Company > Factory > Line > Work Cell > Process
+  Resources/measure_data.csv      : eingereichte Messwerte (je Messgroesse UND Prozess)
+
+  Zeilen, die mit '#' beginnen, gelten in allen CSV-Dateien als auskommentiert und
+  werden ignoriert (die Kopfzeile darf nicht auskommentiert werden).
+
+Ebenen:
+  - Company > Factory > Line > Work Cell > Process
+  - MEASURE_MIN_LEVEL / KPI_MIN_LEVEL (Konfiguration): Messgroessen bzw. KPIs werden erst
+    ab dieser Ebene aufwaerts im Graphen angezeigt. Berechnet wird weiterhin mit allem.
+    Messgroessen, die nur in ausgeblendete KPIs einfliessen, werden mit ausgeblendet.
+
 
 Auswahl-Regeln:
-  1) RELEVANZ: Ein KPI kommt in den Graphen, wenn ALLE seine Eingaenge aus den
-     eingereichten Messwerten berechenbar sind (Sub-KPIs rekursiv).
-  2) FAKTOR (Standard 0.9): Eine Kante "Kind -> Eltern" wird nur behalten, wenn das
-     Kind den Eltern-KPI um mindestens (1 - Faktor) = 10% beeinflusst. Der Einfluss
-     wird als ELASTIZITAET gemessen (kleine Aenderung des Kindes -> relative
-     Aenderung des Eltern-KPI). Messgroessen/Zweige unter 10% werden weggelassen.
+  1) RELEVANZ: Ein KPI kommt in den Graphen, wenn ALLE seine Eingaenge berechenbar sind -
+     bei einer Summe also alle Kind-Knoten (z.B. alle Work Cells der Linie).
+  2) FAKTOR (Standard 0.9): Eine Formel-Kante "Kind -> Eltern" wird nur behalten, wenn das
+     Kind den Eltern-KPI um mindestens (1 - Faktor) = 10% beeinflusst (Elastizitaet).
+     Summen-Kanten zwischen den Ebenen bleiben sichtbar (siehe PRUNE_SUM_EDGES).
 
   Der berechnete KPI-Wert nutzt weiterhin ALLE Eingaben (exakt); der Faktor blendet
   nur schwache Einfluesse aus der Darstellung aus. Ausgeblendeter Anteil wird je KPI
@@ -35,17 +46,26 @@ OUT = BASE / "Output"
 OUT.mkdir(exist_ok=True)
 
 # --- Konfiguration ---------------------------------------------------------
+LEVELS = ["Company", "Factory", "Line", "Work Cell", "Process"]   # Ebenen, von oben nach unten
+
 DIMENSIONS = {
     "Environmental": "#1B9E77",   # gruen
     "Economic":      "#D95F02",   # orange
     "Social":        "#7570B3",   # violett
 }
 FALLBACK_COLOR = "#999999"
-LEVEL_LIGHTEN = 0.30              # pro Baum-Ebene heller
+LEVEL_LIGHTEN = 0.15              # pro Struktur-Ebene heller (Company am kraeftigsten)
 
 RELEVANCE_FACTOR = 0.9           # 0.9 => Einfluesse < 10% werden ausgeblendet
 MIN_IMPACT = 1 - RELEVANCE_FACTOR
 EPS = 1e-3                        # kleine Stoerung fuer die numerische Elastizitaet
+PRUNE_SUM_EDGES = False          # True: auch Summen-Kanten unter der Schwelle ausblenden
+                                 # (sonst verschwinden z.B. kleine Work Cells aus ihrer Linie)
+
+# Messgroessen erst ab dieser Ebene aufwaerts ANZEIGEN (Berechnung nutzt weiterhin alle).
+MEASURE_MIN_LEVEL = "Work Cell"
+# Dasselbe fuer KPIs
+KPI_MIN_LEVEL = "Line"
 
 MAX_SIZE = 60.0                  # groesster Knoten
 MIN_RATIO = 0.25                 # kleinster Knoten = 25% des groessten
@@ -58,8 +78,10 @@ OPEN_IN_BROWSER = True           # HTML nach dem Erzeugen automatisch oeffnen
 
 # --- Hilfen ----------------------------------------------------------------
 def read(path):
+    """CSV einlesen; Zeilen mit '#' am Anfang (auskommentiert) werden uebersprungen."""
     with open(path, encoding="utf-8") as f:
-        return list(csv.DictReader(f, delimiter=";"))
+        lines = (line for line in f if not line.lstrip().startswith("#"))
+        return list(csv.DictReader(lines, delimiter=";"))
 
 
 def hex_to_rgb(h):
@@ -75,166 +97,277 @@ def lighten(rgb, t):
     return tuple(int(round(c + (255 - c) * t)) for c in rgb)
 
 
-# --- Eingaben --------------------------------------------------------------
-catalogue = {c["kpi_id"]: c for c in read(RES / "kpi_catalogue.csv")}
-structure = {s["node_id"]: s for s in read(RES / "structure.csv")}
+def path(loc):
+    """Ort als Pfad, z.B. 'Battery Company > Factory Salzgitter > Electrode Line'."""
+    names = []
+    while loc:
+        names.append(structure[loc]["label"])
+        loc = structure[loc]["parent"]
+    return " > ".join(reversed(names))
 
-values = defaultdict(dict)                     # values[loc][measure_id] = Zahl
+
+# --- Eingaben: Kataloge ----------------------------------------------------
+# Jeder Katalog-Eintrag (KPI oder Messgroesse) hat nach dem Einlesen diese Spalten.
+COLUMNS = ["label", "node_type", "dimension", "subdimension", "unit",
+           "formula", "target", "target_direction", "levels"]
+
+
+def entry(row):
+    """Katalog-Zeile vereinheitlichen: fehlende Spalten werden zu leerem Text."""
+    return {col: (row.get(col) or "").strip() for col in COLUMNS}
+
+
+catalogue = {}                                   # kpi_id / measure_id -> Eintrag
+
+# 1) Messgroessen-Katalog (darf fehlen, solange die Messgroessen noch im KPI-Katalog stehen)
+measure_file = RES / "measure_catalogue.csv"
+for row in (read(measure_file) if measure_file.exists() else []):
+    catalogue[row["measure_id"]] = {**entry(row), "node_type": "Measure"}
+
+# 2) KPI-Katalog dazu (vorerst duerfen dort auch noch Zeilen mit node_type Measure stehen)
+for row in read(RES / "kpi_catalogue.csv"):
+    if row["kpi_id"] in catalogue:
+        raise ValueError(f"ID {row['kpi_id']} steht in beiden Katalogen.")
+    catalogue[row["kpi_id"]] = entry(row)
+
+# 3) Ebenen der KPIs als Liste: "Work Cell,Line" -> ["Work Cell", "Line"]
+for kid, c in catalogue.items():
+    c["levels"] = [lv.strip() for lv in c["levels"].split(",") if lv.strip()]
+    if c["formula"] and not c["levels"]:
+        raise ValueError(f"KPI {kid}: Spalte 'levels' fehlt oder ist leer.")
+    for lv in c["levels"]:
+        if lv not in LEVELS:
+            raise ValueError(f"KPI {kid}: unbekannte Ebene '{lv}' (erlaubt: {', '.join(LEVELS)}).")
+
+for name, lv in (("MEASURE_MIN_LEVEL", MEASURE_MIN_LEVEL), ("KPI_MIN_LEVEL", KPI_MIN_LEVEL)):
+    if lv not in LEVELS:
+        raise ValueError(f"{name} '{lv}' unbekannt (erlaubt: {', '.join(LEVELS)}).")
+
+# --- Eingaben: Struktur und Messwerte -------------------------------------
+structure = {s["node_id"]: s for s in read(RES / "structure.csv")}
+level_of = {nid: s["level"].strip() for nid, s in structure.items()}   # Knoten -> Ebene
+children_of = defaultdict(list)                                       # Knoten -> Kind-Knoten
+for nid, s in structure.items():
+    if level_of[nid] not in LEVELS:
+        raise ValueError(f"structure.csv: {nid} hat unbekannte Ebene '{level_of[nid]}'.")
+    if s["parent"]:
+        if s["parent"] not in structure:
+            raise ValueError(f"structure.csv: Elternknoten '{s['parent']}' von {nid} fehlt.")
+        children_of[s["parent"]].append(nid)
+
+values = defaultdict(dict)                       # values[knoten][messgroesse] = Zahl
 for row in read(RES / "measure_data.csv"):
-    values[row["location_id"]][row["kpi_id"]] = float(row["value"])
+    mid, loc = row["measure_id"], row["location_id"]
+    if mid not in catalogue or loc not in structure:
+        raise ValueError(f"measure_data.csv: unbekannte Messgroesse '{mid}' oder unbekannter Ort '{loc}'.")
+    values[loc][mid] = float(row["value"])
 
 REF = re.compile(r"\{([^}]+)\}")
 
-# Layout-Hierarchie aus den Formeln ableiten:
-# Wer {X} in seiner Formel referenziert, gilt als Elternteil von X. Bei mehreren
-# referenzierenden KPIs entscheidet das erste - nur fuer Positionierung/Ebene,
-# nicht fuer die Kanten (die kommen weiterhin komplett aus den Formeln).
-parent_of = {kid: "" for kid in catalogue}
-for _pid, _c in catalogue.items():
-    for _ref in REF.findall(_c.get("formula") or ""):
-        if _ref in parent_of and not parent_of[_ref]:
-            parent_of[_ref] = _pid
+
+# --- Berechenbarkeit & Wert (je Knoten) ------------------------------------
+# Eine Instanz ist ein Paar (kid, loc), z.B. ("ENV-01", "F1-L1") = Total energy
+# consumption der Linie F1-L1. memo/cache merken sich die Ergebnisse je Instanz.
+memo, cache = {}, {}
 
 
-# --- Berechenbarkeit & Wert (je Ort) --------------------------------------
-# kid = kpi-id, loc = location (e.g. F1-L1-C1), memo zeigt, ob die jeweilige ID berechenbar ist.
-def computable(kid, loc, memo):
-    if kid in memo:
-        return memo[kid]
-    node = catalogue.get(kid)
-    if node is None:                           # ID unbekannt -> nicht berechenbar
-        memo[kid] = False
-        return False
-    if not node["formula"]:                    # Messgroesse: berechenbar, wenn eingereicht
-        memo[kid] = kid in values[loc]
-        return memo[kid]
-    memo[kid] = all(computable(r, loc, memo) for r in REF.findall(node["formula"]))
-    return memo[kid]
-
-# cache zeigt den Zahlenwert als Zwischenspeicher fuer die jeweilige ID
-def value(kid, loc, cache):
-    if kid in cache:
-        return cache[kid]
-    node = catalogue[kid]
-    if not node["formula"]:
-        cache[kid] = values[loc][kid]
-        return cache[kid]
-    expr = REF.sub(lambda m: repr(value(m.group(1), loc, cache)), node["formula"])
-    cache[kid] = float(eval(expr, {"__builtins__": {}}, {}))
-    return cache[kid]
+def inputs(kid, loc):
+    """Woraus wird kid am Knoten loc berechnet?  Rueckgabe: (art, [(id, knoten), ...])
+      "leaf"    : eingereichter Messwert, keine Eingaenge
+      "sum"     : Summe derselben ID auf den Kind-Knoten der Struktur
+      "formula" : Formel des KPI, alle IDs am selben Knoten
+    """
+    c = catalogue[kid]
+    if not c["formula"]:                                     # Messgroesse
+        if kid in values[loc]:
+            return "leaf", []
+        return "sum", [(kid, ch) for ch in children_of[loc]]
+    lower = [ch for ch in children_of[loc] if level_of[ch] in c["levels"]]
+    if lower:                                                # KPI gibt es auch eine Ebene tiefer
+        return "sum", [(kid, ch) for ch in lower]
+    return "formula", [(ref, loc) for ref in REF.findall(c["formula"])]
 
 
-# Einfluss Kindknoten -> Elternknoten
-def elasticity(parent, ref, loc, cache):
-    """Relative Aenderung des Eltern-KPI bei kleiner Aenderung des Kindes 'ref'."""
-    base = value(parent, loc, cache)
-    cv = value(ref, loc, cache)
+# kid = kpi-id, loc = Strukturknoten (z.B. F1-L1-W1), memo zeigt, ob die Instanz berechenbar ist
+def computable(kid, loc):
+    key = (kid, loc)
+    if key in memo:
+        return memo[key]
+    memo[key] = False                                        # Schutz vor Zirkelbezuegen
+    c = catalogue.get(kid)
+    if c is None:                                            # ID unbekannt
+        ok = False
+    elif not c["formula"]:                                   # Messgroesse: eingereicht, oder
+        kind, refs = inputs(kid, loc)                        # mind. ein Kind-Knoten hat sie
+        ok = kind == "leaf" or any(computable(r, l) for r, l in refs)
+    elif level_of[loc] not in c["levels"]:                   # KPI auf dieser Ebene nicht vorgesehen
+        ok = False
+    else:                                                    # KPI: ALLE Eingaenge noetig
+        kind, refs = inputs(kid, loc)
+        ok = all(computable(r, l) for r, l in refs)
+    memo[key] = ok
+    return ok
+
+
+# cache zeigt den Zahlenwert als Zwischenspeicher fuer die jeweilige Instanz
+def value(kid, loc):
+    key = (kid, loc)
+    if key in cache:
+        return cache[key]
+    kind, refs = inputs(kid, loc)
+    if kind == "leaf":
+        result = values[loc][kid]
+    elif kind == "sum":                                      # nur berechenbare Kinder addieren
+        result = sum(value(r, l) for r, l in refs if computable(r, l))
+    else:
+        expr = REF.sub(lambda m: repr(value(m.group(1), loc)), catalogue[kid]["formula"])
+        result = float(eval(expr, {"__builtins__": {}}, {}))
+    cache[key] = result
+    return result
+
+
+# Einfluss Kind-Instanz -> Eltern-Instanz
+def elasticity(parent, child, kind):
+    """Summe : Anteil des Kindes an der Summe.
+    Formel: relative Aenderung des Eltern-KPI bei kleiner Aenderung des Kindes."""
+    (pk, loc), (ck, cloc) = parent, child
+    base, cv = value(pk, loc), value(ck, cloc)
     if cv == 0 or base == 0:
         return 0.0
+    if kind == "sum":
+        return abs(cv / base)
     bumped = cv * (1 + EPS)
-    expr = REF.sub(lambda m: repr(bumped if m.group(1) == ref else value(m.group(1), loc, cache)),
-                   catalogue[parent]["formula"])
+    expr = REF.sub(lambda m: repr(bumped if m.group(1) == ck else value(m.group(1), loc)),
+                   catalogue[pk]["formula"])
     newp = float(eval(expr, {"__builtins__": {}}, {}))
     return abs((newp - base) / base / EPS)
 
 
-# --- Auswahl je Ort: relevante, berechenbare KPIs + starke Kanten ----------
-def select(loc):
-    memo, cache = {}, {}
-    # "Top"-KPIs: berechenbar und ohne berechenbaren Eltern (Wurzeln der Auswahl)
-    tops = [k for k, c in catalogue.items()
-            if c["formula"] and computable(k, loc, memo)
-            and (not parent_of[k] or not computable(parent_of[k], loc, memo))]
+# --- Auswahl: relevante, berechenbare Instanzen + starke Kanten ------------
+def select():
+    # Kandidaten: jeder berechenbare KPI auf jedem Knoten seiner Ebenen (von oben nach unten)
+    candidates = [(kid, loc) for loc in structure for kid, c in catalogue.items()
+                  if c["formula"] and computable(kid, loc)]
+    # Startpunkte: Kandidaten, die kein anderer Kandidat als Eingang braucht
+    # (inputs(...)[1] = Liste der Eingaenge)
+    used = {ref for kid, loc in candidates for ref in inputs(kid, loc)[1]}
+    tops = [cand for cand in candidates if cand not in used]
 
-    kept, edges, pruned = set(), [], []        # pruned: (ref, parent, share) unter der Schwelle
-    def keep(kid):
-        kept.add(kid)
-        c = catalogue[kid]
-        if not c["formula"]:
-            return
-        value(kid, loc, cache)                 # Cache fuellen
-        for ref in REF.findall(c["formula"]):
-            if not computable(ref, loc, memo):
+    kept, edges, pruned = set(), [], []        # edges/pruned: (kind_inst, eltern_inst, einfluss, ...)
+
+    def keep(kid, loc):
+        kept.add((kid, loc))
+        kind, refs = inputs(kid, loc)
+        for ref, rloc in refs:
+            if not computable(ref, rloc):
                 continue
-            e = elasticity(kid, ref, loc, cache)
-            if e >= MIN_IMPACT:
-                edges.append((ref, kid, e))
-                if ref not in kept:
-                    keep(ref)
+            e = elasticity((kid, loc), (ref, rloc), kind)
+            if e >= MIN_IMPACT or (kind == "sum" and not PRUNE_SUM_EDGES):
+                edges.append(((ref, rloc), (kid, loc), e, kind))
+                if (ref, rloc) not in kept:
+                    keep(ref, rloc)
             else:
-                pruned.append((ref, kid, e))   # < 10% -> weglassen
-    for t in tops:
-        keep(t)
-    return kept, edges, pruned, cache
+                pruned.append(((ref, rloc), (kid, loc), e))   # < 10% -> weglassen
+
+    for kid, loc in tops:
+        keep(kid, loc)
+    return tops, kept, edges, pruned
 
 
 # --- Alles zusammenbauen ---------------------------------------------------
-locations = list(values)
-inst = {}                                      # (kid, loc) -> Attribute
-kept_edges_all = []                            # (src, tgt, strength, loc)
-pruned_all = defaultdict(list)                 # loc -> [(ref, parent, share)]
+tops, kept, edges, pruned = select()
+
+
+# --- Darstellung: Knoten unterhalb von KPI_MIN_LEVEL / MEASURE_MIN_LEVEL ausblenden ---
+def visible(i):
+    """KPIs ab KPI_MIN_LEVEL, Messgroessen ab MEASURE_MIN_LEVEL aufwaerts."""
+    kid, loc = i
+    min_level = KPI_MIN_LEVEL if catalogue[kid]["formula"] else MEASURE_MIN_LEVEL
+    return LEVELS.index(level_of[loc]) <= LEVELS.index(min_level)
+
+
+all_edges = edges                                  # vollstaendig, fuer die Knotengroesse
+edges = [e for e in edges if visible(e[0]) and visible(e[1])]
+
+# Kinder je Instanz: sichtbare Kanten fuers Layout, alle Kanten fuer measures_behind
+children, children_all = defaultdict(list), defaultdict(list)
+for src, tgt, e, kind in edges:
+    children[tgt].append(src)
+for src, tgt, e, kind in all_edges:
+    children_all[tgt].append(src)
+
+# Angezeigt wird alles, was von einem sichtbaren KPI aus ueber sichtbare Kanten erreichbar
+# ist. Messgroessen, die nur in ausgeblendete KPIs einfliessen, fallen so mit weg.
+shown = set()
+stack = [i for i in kept if catalogue[i[0]]["formula"] and visible(i)]
+while stack:
+    i = stack.pop()
+    if i not in shown:
+        shown.add(i)
+        stack.extend(children[i])
+kept = shown
+edges = [e for e in edges if e[1] in kept]         # nur Kanten zwischen angezeigten Knoten
+
+rank_memo = {}
+
+
+def rank(i):
+    """Spalte im Layout: 0 = eingereichte Messwerte (links), je Rechenschritt eine Spalte weiter."""
+    if i not in rank_memo:
+        rank_memo[i] = 0 if not children[i] else 1 + max(rank(ch) for ch in children[i])
+    return rank_memo[i]
+
+
+def leaves(i):
+    """Alle eingereichten Messwerte (Blaetter), die ueber behaltene Kanten in i einfliessen -
+    auch die durch MEASURE_MIN_LEVEL ausgeblendeten (Knotengroesse bleibt gleich)."""
+    if not children_all[i]:
+        return {i}
+    return set().union(*(leaves(ch) for ch in children_all[i]))
+
+
+# Layout: x = Rechenschritt, y = Reihenfolge der Blaetter. Jede Instanz wird nur einmal
+# platziert - eine Instanz mit mehreren Eltern (z.B. Work-Cell-KPI fuer Line UND Quotient)
+# bekommt nur Kanten zu den weiteren Eltern.
 pos = {}
-y_base = 0.0
+y_cursor = [0.0]
 
 
-def factory_of(locid):
-    cur = structure[locid]
-    while cur["parent"]:
-        cur = structure[cur["parent"]]
-    return cur["node_id"]
+def place(i):
+    if i in pos:                                   # schon platziert
+        return pos[i][1]
+    new = [ch for ch in children[i] if ch not in pos]
+    if new:                                        # Mitte der neu platzierten Kinder
+        y = sum(place(ch) for ch in new) / len(new)
+    else:                                          # Blatt (oder alle Kinder schon platziert)
+        y = y_cursor[0]
+        y_cursor[0] += 90.0
+    pos[i] = (rank(i) * 240.0, y)
+    return y
 
 
-for loc in locations:
-    kept, edges, pruned, cache = select(loc)
-    pruned_all[loc] = pruned
+for t in tops:
+    if t in kept:                                  # ausgeblendete Startpunkte ueberspringen
+        place(t)
+        y_cursor[0] += 60.0                        # Abstand zwischen den Baeumen
+for loc in structure:                              # Absicherung: noch nicht platzierte Knoten
+    for kid in catalogue:
+        if (kid, loc) in kept and (kid, loc) not in pos:
+            place((kid, loc))
+            y_cursor[0] += 60.0
 
-    # Kinder je Eltern (nur behaltene Kanten) fuer Layout + measures_behind
-    children = defaultdict(list)
-    for ref, parent, e in edges:
-        children[parent].append(ref)
-    roots = [k for k in kept if not parent_of[k] or parent_of[k] not in kept]
+# ausgeblendeter Anteil je Eltern-Instanz (additiv, zur Transparenz)
+pruned_share = defaultdict(float)
+for (rk, rl), (pk, pl), e in pruned:
+    p = value(pk, pl)
+    pruned_share[(pk, pl)] += abs(value(rk, rl) / p) if p else 0.0
 
-    def level(kid):
-        lvl, cur = 0, kid
-        while parent_of[cur] in kept:
-            lvl, cur = lvl + 1, parent_of[cur]
-        return lvl
-
-    def measures_behind(kid):
-        c = catalogue[kid]
-        if not c["formula"] or kid not in kept:
-            return 1 if not c["formula"] else 0
-        leaves = 0
-        for ch in children[kid]:
-            leaves += 1 if not catalogue[ch]["formula"] else measures_behind(ch)
-        return leaves
-
-    # Layout: ein Baum je Wurzel, Ebene = x, Geschwister ueber y
-    y_cursor = [y_base]
-
-    def place(kid, depth):
-        ch = children[kid]
-        if not ch:
-            y = y_cursor[0]
-            y_cursor[0] += 90.0
-        else:
-            y = sum(place(c, depth + 1) for c in ch) / len(ch)
-        pos[(kid, loc)] = (depth * -240.0, y)
-        return y
-    for r in roots:
-        place(r, 0)
-        y_cursor[0] += 60.0
-    y_base = y_cursor[0] + 200.0
-
-    # ausgeblendeter Anteil je Eltern (additiv, zur Transparenz)
-    pruned_share = defaultdict(float)
-    for ref, parent, e in pruned:
-        p = value(parent, loc, cache)
-        pruned_share[parent] += abs(value(ref, loc, cache) / p) if p else 0.0
-
-    for kid in kept:
-        c = catalogue[kid]
-        val = value(kid, loc, cache)
+inst = {}                                          # (kid, loc) -> Attribute, oben -> unten sortiert
+for loc in structure:
+    for kid, c in catalogue.items():
+        if (kid, loc) not in kept:
+            continue
+        val = value(kid, loc)
         tgt = c["target"]
         if not tgt:
             st = "no target"
@@ -242,14 +375,14 @@ for loc in locations:
             ok = val <= float(tgt) if c["target_direction"] == "min" else val >= float(tgt)
             st = "reached" if ok else "missed"
         base = hex_to_rgb(DIMENSIONS.get(c["dimension"], FALLBACK_COLOR))
+        depth = LEVELS.index(level_of[loc])        # Company = 0 ... Process = 4
         inst[(kid, loc)] = {
-            "value": val, "status": st,
-            "color": rgb_to_hex(lighten(base, level(kid) * LEVEL_LIGHTEN)),
-            "level": level(kid), "mbehind": measures_behind(kid),
-            "pruned_share": round(pruned_share.get(kid, 0.0), 4),
+            "value": val, "status": st, "level": level_of[loc],
+            "color": rgb_to_hex(lighten(base, depth * LEVEL_LIGHTEN)),
+            "mbehind": len(leaves((kid, loc))),
+            "pruned_share": round(pruned_share.get((kid, loc), 0.0), 4),
         }
-    for ref, parent, e in edges:
-        kept_edges_all.append((ref, parent, round(min(e, 1.0), 4), loc))
+kept_edges_all = [(src, tgt, round(min(e, 1.0), 4), kind) for src, tgt, e, kind in edges]
 
 # --- Groessen ueber alle behaltenen Knoten normieren -----------------------
 if inst:
@@ -265,7 +398,7 @@ if inst:
 # ---------------------------------------------------------------------------
 net = Network(height="800px", width="100%", directed=True,
               bgcolor="#ffffff", font_color="#222222")
-# feste Positionen aus unserem Baum-Layout; Knoten/Kanten bewegen sich nicht
+# feste Positionen aus unserem Layout; Knoten/Kanten bewegen sich nicht
 net.toggle_physics(False)
 
 
@@ -275,9 +408,15 @@ def tooltip(kid, loc, d):
              f"Typ: {c['node_type']}",
              f"Dimension: {c['dimension']} / {c['subdimension']}",
              f"Wert: {d['value']:,.2f} {c['unit']}",
-             f"Ort: {loc}  (Fabrik {factory_of(loc)})"]
-    if c["formula"]:
+             f"Ebene: {d['level']}  ({path(loc)})"]
+    kind, refs = inputs(kid, loc)
+    if kind == "sum":
+        n = sum(computable(r, l) for r, l in refs)
+        lines.append(f"Berechnung: Summe über {n} × {level_of[refs[0][1]]}")
+    elif kind == "formula":
         lines.append(f"Formel: {c['formula']}")
+    else:
+        lines.append("eingereichter Messwert")
     if c["target"]:
         lines.append(f"Ziel: {c['target']} ({c['target_direction']}) &rarr; {d['status']}")
     if d["pruned_share"]:
@@ -290,7 +429,7 @@ for (kid, loc), d in inst.items():
     x, y = pos[(kid, loc)]
     net.add_node(
         f"{kid}@{loc}",
-        label=c["label"],
+        label=f"{c['label']}\n{loc}",
         title=tooltip(kid, loc, d),
         color={"background": d["color"],
                "border": STATUS_BORDER.get(d["status"], "#9E9E9E")},
@@ -300,12 +439,12 @@ for (kid, loc), d in inst.items():
         x=x, y=y, physics=False,
     )
 
-for src, tgt, strength, loc in kept_edges_all:
+for (sk, sl), (tk, tl), strength, kind in kept_edges_all:
     net.add_edge(
-        f"{src}@{loc}", f"{tgt}@{loc}",
+        f"{sk}@{sl}", f"{tk}@{tl}",
         value=strength,                        # Kantendicke ~ Einfluss
-        title=f"Einfluss: {strength:.0%}",
-        color=inst[(src, loc)]["color"],
+        title=f"Anteil an der Summe: {strength:.0%}" if kind == "sum" else f"Einfluss: {strength:.0%}",
+        color=inst[(sk, sl)]["color"],
         arrows="to",
     )
 
@@ -330,25 +469,36 @@ if OPEN_IN_BROWSER:
     import webbrowser
     webbrowser.open(out_html.as_uri())
 
-# --- Log -------------------------------------------------------------------
+# --- Log: je Strukturknoten alle dort vorgesehenen KPIs ---------------------
 from datetime import datetime
 log = [f"Lauf: {datetime.now():%Y-%m-%d %H:%M:%S}",
        f"Relevanz-Faktor {RELEVANCE_FACTOR} (Einfluss-Schwelle {MIN_IMPACT:.0%})",
+       f"Angezeigt ab Ebene: Messgroessen {MEASURE_MIN_LEVEL}, KPIs {KPI_MIN_LEVEL}",
        f"{len(inst)} Knoten, {len(kept_edges_all)} Kanten  ->  {out_html}",
+       f"eingereichte Messwerte: {sum(len(v) for v in values.values())}",
        ""]
-for loc in locations:
-    log.append(f"{loc}  ({factory_of(loc)})   eingereichte Messwerte: {len(values[loc])}")
-    for kid in [k for (k, l) in inst if l == loc]:
+for loc, s in structure.items():
+    kpis_here = [kid for kid, c in catalogue.items() if c["formula"] and level_of[loc] in c["levels"]]
+    if not kpis_here:
+        continue
+    log.append(f"{loc}  {s['label']} ({level_of[loc]})")
+    for kid in kpis_here:
         c = catalogue[kid]
-        if c["node_type"] != "Measure":
+        if (kid, loc) in inst:
             d = inst[(kid, loc)]
             extra = f"  (ausgeblendet: {d['pruned_share']:.0%})" if d["pruned_share"] else ""
-            log.append(f"  {c['label']:34} = {d['value']:>12,.2f} {c['unit']:<6} "
+            log.append(f"  {c['label']:34} = {d['value']:>14,.2f} {c['unit']:<8} "
                        f"[{d['status']}]{extra}")
-    if pruned_all[loc]:
+        elif computable(kid, loc):
+            log.append(f"  {c['label']:34} = {value(kid, loc):>14,.2f} {c['unit']:<8} "
+                       f"[im Graph ausgeblendet]")
+        else:
+            log.append(f"  {c['label']:34}   nicht berechenbar (Eingaenge fehlen)")
+    hidden = [(r, p, e) for r, p, e in pruned if p[1] == loc]
+    if hidden:
         log.append("  ausgeblendete Einfluesse (< Schwelle):")
-        for ref, parent, e in pruned_all[loc]:
-            log.append(f"    {catalogue[ref]['label']} -> {catalogue[parent]['label']}: {e:.1%}")
+        for (rk, rl), (pk, pl), e in hidden:
+            log.append(f"    {catalogue[rk]['label']} ({rl}) -> {catalogue[pk]['label']}: {e:.1%}")
     log.append("")
 (OUT / "log.txt").write_text("\n".join(log) + "\n", encoding="utf-8")
 print(f"Fertig. Graph: {out_html}  -  Details siehe {OUT / 'log.txt'}")

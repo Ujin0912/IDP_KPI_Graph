@@ -1,13 +1,9 @@
-kpi_id;label;node_type;dimension;subdimension;unit;formula;target;target_direction;author;comment
-COST-01;Cost per cell;KPI;Economic;Cost;EUR/cell;{COST-02}/{PROD-01};5;min;Standard;
-COST-02;Total cost;Sub-KPI;Economic;Cost;EUR;{COST-11}+{COST-12};;;Standard;
-COST-11;Energy cost;Measure;Economic;Cost;EUR;;3;max;Standard;
-COST-12;Material cost;Measure;Economic;Cost;EUR;;;;Standard;
-PROD-01;Cells produced;Measure;Economic;Output;;;;;Standard;
-ENV-01;Energy per cell;KPI;Environmental;Energy;;{ENV-11}/{PROD-01};15;min;Standard;
-ENV-11;Electricity consumption;Measure;Environmental;Energy;;;;;Standard;
-Example;Example KPI;KPI;Environmental;Cost;;{COST-12}+{COST-02}+{COST-11};;;Standard;
-SOC-1;Employees Group 1;Measure;Social;Soc;persons;;;;Standard;
-SOC-2;Employees Group 2;Measure;Social;Soc;persons;;3;max;Standard;
-SOC-3;Total Employees;KPI;Social;Soc;persons;{SOC-1}+{SOC-2};;;Standard;Testkommentar
-SOC-4;Test KPI;Sub-KPI;Economic;Test;;{SOC-1}-(2*{SOC-2});5;max;Standard;Test
+kpi_id;label;node_type;dimension;subdimension;unit;formula;target;target_direction;levels;author;comment
+TEC;Total energy consumption;KPI;Environmental;Climate Change;MWh;{E_elec}+{E_gas}+{E_heat}+{E_fuel};;;Process,Work Cell,Line,Factory,Company;Standard;Zielwert lt. Vorgabe ca. 6348009 MWh (Company)
+E_elec;Electricity consumption;KPI;Environmental;Climate Change;MWh;{E_elec_ren}+{E_elec_nonren};;;Process,Work Cell,Line,Factory,Company;Standard;erneuerbarer + nicht erneuerbarer Strom
+RES;Share of renewable sources in total energy consumption;KPI;Environmental;Climate Change;%;{E_elec_ren}/{TEC}*100;;;Company;Standard;Quotient - nur auf einer Ebene; Vorgabe ca. 32 %
+TW;Total waste;KPI;Environmental;Resource Use & Circular Economy;t;{W_rec}+{W_displ}+{W_haz};;;Process,Work Cell,Line,Factory,Company;Standard;Vorgabe ca. 780911 t (Company)
+WfR;Share of waste for recovery;KPI;Environmental;Resource Use & Circular Economy;%;{W_rec}/{TW}*100;;;Company;Standard;Quotient - nur auf einer Ebene; Vorgabe ca. 98.7 %
+WAFR;Work-related accidents frequency rate;KPI;Social;Own Workforce;per 1 Mio. h;{WA}*1000000/({NE}*{WH_av_pp});;;Company;Standard;Quotient - nur auf einer Ebene; Vorgabe ca. 3.5
+RMT;Remanufacturing training;KPI;Social;Own Workforce;h/employee;{T_reman}/{NE};;;Company;Standard;Quotient - nur auf einer Ebene
+REV;Net revenue;KPI;Economic;Financial Performance;EUR;{p_1}*{q_1}+{p_2}*{q_2}+{p_3}*{q_3}-{R};;;Factory,Company;Standard;Summe ueber Produkte i=1..3 minus Returns;

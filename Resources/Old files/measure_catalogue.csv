@@ -1,0 +1,11 @@
+measure_id;label;dimension;subdimension;unit;author;comment
+13-113;Fuel consumption from coal and coal products;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 38a
+13-114;Fuel consumption from crude oil and petroleum products;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 38b
+13-115;Fuel consumption from natural gas;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 38c
+#13-116;Fuel consumption from other fossil sources;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 38d
+13-117;Consumption of purchased or acquired electricity, heat, steam and cooling from fossil sources;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 38e
+13-102;Fuel consumption from renewable sources, including biomass;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 37c - z.B. Biomethan
+#13-103;Consumption of purchased or acquired electricity, heat, steam and cooling from renewable sources;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 37c - z.B. Oekostrom-PPA
+13-104;Consumption of self-generated non-fuel renewable energy;Environmental;Climate Change;MWh;Standard;ESRS E1-5 Para. 37c - z.B. PV-Dachanlage
+00-000;Total weight of waste diverted from disposal;Environmental;Resource Use & Circular Economy;t;Standard;Platzhalter-ID - z.B. recycelter Elektroden-Ausschuss
+00-001;Total weight of waste directed to disposal;Environmental;Resource Use & Circular Economy;t;Standard;Platzhalter-ID - z.B. Verbrennung, Deponie

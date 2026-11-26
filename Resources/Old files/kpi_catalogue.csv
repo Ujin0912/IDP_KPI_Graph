@@ -1,0 +1,3 @@
+kpi_id;label;node_type;dimension;subdimension;unit;formula;target;target_direction;levels;author;comment
+13-001;Total energy consumption;KPI;Environmental;Climate Change;MWh;{13-113}+{13-114}+{13-115}+{13-116}+{13-117}+{13-102}+{13-103}+{13-104};;;Process,Work Cell,Line,Factory,Company;Standard;
+43-001;Total waste;KPI;Environmental;Resource Use & Circular Economy;t;{00-000}+{00-001};;;Process,Work Cell,Line,Factory,Company;Standard;ESRS E5-5

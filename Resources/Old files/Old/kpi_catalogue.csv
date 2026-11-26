@@ -1,0 +1,6 @@
+kpi_id;label;node_type;dimension;subdimension;unit;formula;target;target_direction;levels;author;comment
+01-001;Total energy consumption;KPI;Environmental;Energy;MWh;{01-101}+{01-102}+{01-103};;;Work Cell,Line,Factory,Company;Standard;
+02-001;Total waste;KPI;Environmental;Waste;t;{02-101}+{02-102};;;Work Cell,Line,Factory,Company;Standard;
+21-001;Number of employees;KPI;Social;Workforce;Mitarbeiter;{21-101}+{21-102}+{21-103};;;Work Cell,Line,Factory,Company;Standard;
+44-003;Emissions to air;KPI;Environmental;Emissions;t CO2;{44-101}+{44-102}+{44-103};;;Work Cell,Line,Factory,Company;Standard;
+11-001;Energy costs per unit of product;KPI;Economic;Cost;EUR/unit;{11-101}+{11-102}+{11-103};;;Work Cell,Line,Factory,Company;Standard;
