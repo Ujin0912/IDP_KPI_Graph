@@ -5,6 +5,8 @@ Der Nutzer liefert NUR Messwerte (je Prozess). Das Programm sucht selbst alle KP
 aus dem Katalog, die daraus berechenbar sind, und zeigt den Graphen in einem
 interaktiven PyVis-Fenster (HTML im Browser).
 
+  Das Skript liegt in Tools/; Resources/ und Output/ liegen eine Ebene hoeher (../).
+
   Resources/kpi_catalogue.csv     : KPI-Vorlagen (Formel, Dimension, Ziel, Ebenen).
                                     Modifizierbar/Anzeigbar mit kpi_catalogue_gui.py
   Resources/measure_catalogue.csv : Messgroessen-Vorlagen.
@@ -43,7 +45,7 @@ from pathlib import Path
 
 from pyvis.network import Network      # pip install pyvis
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent   # Projektordner (Skript liegt in Tools/)
 RES = BASE / "Resources"
 OUT = BASE / "Output"
 OUT.mkdir(exist_ok=True)

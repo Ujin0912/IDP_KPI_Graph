@@ -31,7 +31,7 @@ from pathlib import Path
 # ===========================================================================
 AUTHOR = "Admin"        # "Admin" | "User" | irgendein Name, z.B. "Alina"
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent
 CATALOGUE = BASE / "Resources" / "kpi_catalogue.csv"
 MEASURE_CATALOGUE = BASE / "Resources" / "measure_catalogue.csv"
 BUILD_SCRIPT = BASE / "build_kpi_graph.py"

@@ -1,1 +1,8 @@
-pyvis
+# Python 3.14 (wie in .venv)
+# Einrichten:  python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+# tkinter (fuer Tools/kpi_catalogue_gui.py) gehoert zu Python selbst,
+# bei Homebrew-Python ggf.:  brew install python-tk
+
+pyvis==0.3.2        # build_kpi_graph.py: interaktiver Graph (HTML)
+pandas==3.0.6       # Tools/excel_to_csv.py, measures_to_csv.py
+openpyxl>=3.1       # noetig fuer pandas.read_excel (.xlsx) in Tools/excel_to_csv.py

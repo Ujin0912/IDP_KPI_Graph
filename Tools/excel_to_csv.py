@@ -63,9 +63,10 @@ def excel_to_csv(excel_path, header_row, data_start_row):
     # Komplett leere Zeilen entfernen
     data = data.dropna(how="all")
 
-    # CSV neben der Excel-Datei speichern (gleicher Name, Endung .csv)
+    # CSV neben der Excel-Datei speichern (gleicher Name, Endung .csv).
+    # Trennzeichen Semikolon - so erwarten es build_kpi_graph.py und die GUI.
     csv_path = Path(excel_path).with_suffix(".csv")
-    data.to_csv(csv_path, index=False)
+    data.to_csv(csv_path, index=False, sep=";")
 
     print(f"Fertig: {csv_path.name} ({len(data)} Zeilen)")
     return csv_path
