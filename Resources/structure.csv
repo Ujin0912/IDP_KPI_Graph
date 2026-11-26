@@ -1,15 +1,15 @@
-node_id;label;level;parent
-C1;BMW;Company;
-F1;Car Factory A;Factory;C1
-F1-L1;Painting Line A;Line;F1
-F1-L1-W1;Painting Cell;Work Cell;F1-L1
-F1-L1-W1-P1;Painting Black;Process;F1-L1-W1
-F1-L1-W1-P2;Painting Color;Process;F1-L1-W1
-F1-L2;Body Shop Line A;Line;F1
-F1-L2-W1;Body Cell;Work Cell;F1-L2
-F1-L2-W1-P1;Body Process;Process;F1-L2-W1
-F1-L2-W1-P2;Door Process;Process;F1-L2-W1
-F1-L3;Assembly Line A;Line;F1
-F1-L3-W1;Assembly Cell;Work Cell;F1-L3
-F1-L3-W1-P1;Seat Assembly;Process;F1-L3-W1
-F1-L3-W1-P2;Body Assembly;Process;F1-L3-W1
+node_id;label;level
+C1;BMW;Company
+C1-F1;Car Factory A;Factory
+C1-F1-L1;Painting Line A;Line
+C1-F1-L1-W1;Painting Cell;Work Cell
+C1-F1-L1-W1-P1;Painting Black;Process
+C1-F1-L1-W1-P2;Painting Color;Process
+C1-F1-L2;Body Shop Line A;Line
+C1-F1-L2-W1;Body Cell;Work Cell
+C1-F1-L2-W1-P1;Body Process;Process
+C1-F1-L2-W1-P2;Door Process;Process
+C1-F1-L3;Assembly Line A;Line
+C1-F1-L3-W1;Assembly Cell;Work Cell
+C1-F1-L3-W1-P1;Seat Assembly;Process
+C1-F1-L3-W1-P2;Body Assembly;Process

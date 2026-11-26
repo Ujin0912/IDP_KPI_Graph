@@ -9,6 +9,9 @@ interaktiven PyVis-Fenster (HTML im Browser).
                                     Modifizierbar/Anzeigbar mit kpi_catalogue_gui.py
   Resources/measure_catalogue.csv : Messgroessen-Vorlagen.
   Resources/structure.csv         : Struktur Company > Factory > Line > Work Cell > Process
+                                    (Spalten node_id;label;level). Die node_id ist der ganze
+                                    Pfad, z.B. C1-F1-L1-W1-P1; der Elternknoten ergibt sich
+                                    daraus (C1-F1-L1-W1). Eine Spalte parent wird ignoriert.
   Resources/measure_data.csv      : eingereichte Messwerte (je Messgroesse UND Prozess)
 
   Zeilen, die mit '#' beginnen, gelten in allen CSV-Dateien als auskommentiert und
@@ -63,9 +66,10 @@ PRUNE_SUM_EDGES = False          # True: auch Summen-Kanten unter der Schwelle a
                                  # (sonst verschwinden z.B. kleine Work Cells aus ihrer Linie)
 
 # Messgroessen erst ab dieser Ebene aufwaerts ANZEIGEN (Berechnung nutzt weiterhin alle).
+# "Process" = alle anzeigen, "Work Cell" = Prozess-Messgroessen ausblenden, ...
 MEASURE_MIN_LEVEL = "Work Cell"
-# Dasselbe fuer KPIs
-KPI_MIN_LEVEL = "Line"
+# Dasselbe fuer KPIs: "Process" = alle anzeigen, "Line" = nur Line, Factory, Company, ...
+KPI_MIN_LEVEL = "Process"
 
 MAX_SIZE = 60.0                  # groesster Knoten
 MIN_RATIO = 0.25                 # kleinster Knoten = 25% des groessten
@@ -98,11 +102,11 @@ def lighten(rgb, t):
 
 
 def path(loc):
-    """Ort als Pfad, z.B. 'Battery Company > Factory Salzgitter > Electrode Line'."""
+    """Ort als Pfad, z.B. 'BMW > Car Factory A > Painting Line A'."""
     names = []
     while loc:
         names.append(structure[loc]["label"])
-        loc = structure[loc]["parent"]
+        loc = parent_of[loc]
     return " > ".join(reversed(names))
 
 
@@ -144,16 +148,18 @@ for name, lv in (("MEASURE_MIN_LEVEL", MEASURE_MIN_LEVEL), ("KPI_MIN_LEVEL", KPI
         raise ValueError(f"{name} '{lv}' unbekannt (erlaubt: {', '.join(LEVELS)}).")
 
 # --- Eingaben: Struktur und Messwerte -------------------------------------
-structure = {s["node_id"]: s for s in read(RES / "structure.csv")}
+structure = {s["node_id"].strip(): s for s in read(RES / "structure.csv")}
 level_of = {nid: s["level"].strip() for nid, s in structure.items()}   # Knoten -> Ebene
+# Die node_id ist der ganze Pfad (z.B. C1-F1-L1-W1-P1). Elternknoten = ID ohne letzten Teil.
+parent_of = {nid: nid.rsplit("-", 1)[0] if "-" in nid else "" for nid in structure}
 children_of = defaultdict(list)                                       # Knoten -> Kind-Knoten
-for nid, s in structure.items():
+for nid in structure:
     if level_of[nid] not in LEVELS:
         raise ValueError(f"structure.csv: {nid} hat unbekannte Ebene '{level_of[nid]}'.")
-    if s["parent"]:
-        if s["parent"] not in structure:
-            raise ValueError(f"structure.csv: Elternknoten '{s['parent']}' von {nid} fehlt.")
-        children_of[s["parent"]].append(nid)
+    if parent_of[nid]:
+        if parent_of[nid] not in structure:
+            raise ValueError(f"structure.csv: Elternknoten '{parent_of[nid]}' von {nid} fehlt.")
+        children_of[parent_of[nid]].append(nid)
 
 values = defaultdict(dict)                       # values[knoten][messgroesse] = Zahl
 for row in read(RES / "measure_data.csv"):
