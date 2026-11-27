@@ -1,10 +1,10 @@
 # KPI Node-Link Graph
 
 Dieses Projekt zeigt, wie Nachhaltigkeits-Kennzahlen (KPIs) in einer Produktion zusammenhängen.
-Du gibst Messwerte ein, zum Beispiel den Stromverbrauch eines Prozesses. Das Programm berechnet
+Geben Sie die Messwerte ein, zum Beispiel den Stromverbrauch eines Prozesses. Das Programm berechnet
 daraus alle KPIs aus dem Katalog und zeichnet sie als interaktiven Graphen im Browser.
 
-So liest du den Graphen:
+So liest man den Graphen:
 
 - **Knotenfarbe** = Dimension (Environmental grün, Economic orange, Social violett). Je tiefer die Ebene, desto heller.
 - **Rahmenfarbe** = Zielwert erreicht (grün), verfehlt (rot) oder kein Ziel (grau).
@@ -24,7 +24,7 @@ So liest du den Graphen:
 python3 --version
 ```
 
-Erscheint eine Versionsnummer ab 3.11 (z. B. `Python 3.14.0`), kannst du weitermachen. Sonst:
+Erscheint eine Versionsnummer ab 3.11 (z. B. `Python 3.14.0`), können Sie weitermachen. Sonst:
 
 - **macOS:** Installer von [python.org/downloads](https://www.python.org/downloads/) herunterladen und ausführen.
 - **Linux (Ubuntu/Debian):** `sudo apt install python3 python3-venv python3-tk`
@@ -67,7 +67,7 @@ Lege zwei Excel-Dateien in den Ordner `Resources/`:
 - `kpi_catalogue.xlsx`: die Kennzahlen (KPIs), also alles, was berechnet wird
 - `measure_catalogue.xlsx`: die Messgrößen, also die Rohdaten, die gemessen werden
 
-Dann wandelst du sie in CSV-Dateien um:
+Dann wandeln Sie sie in CSV-Dateien um:
 
 ```
 python Tools/excel_to_csv.py
@@ -75,7 +75,7 @@ python Tools/excel_to_csv.py
 
 Das erzeugt `kpi_catalogue.csv` und `measure_catalogue.csv` in `Resources/`. Mit diesen Dateien
 arbeitet das Programm. **Achtung:** Vorhandene CSV-Dateien werden dabei überschrieben, auch
-Änderungen, die du vorher in der GUI gemacht hast.
+Änderungen, die Sie vorher in der GUI gemacht haben.
 
 **Regeln für beide Tabellen**
 
@@ -84,7 +84,7 @@ arbeitet das Programm. **Achtung:** Vorhandene CSV-Dateien werden dabei übersch
 - `dimension` darf nur **Environmental**, **Economic** oder **Social** sein.
 - Jede ID darf nur einmal vorkommen, auch nicht in beiden Tabellen zusammen. Sie darf keine
   Leerzeichen, Semikolons oder geschweiften Klammern enthalten. Üblich sind IDs wie `13-001`.
-- Kommazahlen schreibst du mit Punkt: `0.4`, nicht `0,4`.
+- Kommazahlen mit Punkt: `0.4`, nicht `0,4` schreiben.
 - `author` darf leer bleiben. Leere Felder werden automatisch mit „Standard“ aufgefüllt.
 
 > Tipp: Macht Excel aus einer ID ein Datum, formatier die ID-Spalte als „Text“.
@@ -114,7 +114,7 @@ arbeitet das Programm. **Achtung:** Vorhandene CSV-Dateien werden dabei übersch
 
 **Zu `levels`:** Auf der untersten genannten Ebene wird mit der Formel gerechnet. Darüber wird
 addiert, eine Line ist also die Summe ihrer Work Cells usw. Anteile und Quotienten (%, pro Stück)
-trägst du deshalb nur auf **einer** Ebene ein, z. B. nur `Company`. Sonst würden Prozente addiert.
+trägt man deshalb nur auf **einer** Ebene ein, z. B. nur `Company`. Sonst würden Prozente addiert (Stand jetzt).
 
 #### Messgrößenkatalog (`measure_catalogue.xlsx`)
 
@@ -134,7 +134,7 @@ Die Spalten bedeuten dasselbe wie im KPI-Katalog. Messgrößen haben keine Forme
 - IDs stehen in geschweiften Klammern, z. B. `{13-101}`. Erlaubt sind Messgrößen **und** andere KPIs,
   sie müssen aber im Katalog existieren.
 - Erlaubt sind `+  -  *  /`, Klammern `( )` und Zahlen (mit Punkt: `0.4`).
-- Für ein Quadrat multiplizierst du den Wert mit sich selbst: `{13-002}*{13-002}`. `^` und `**`
+- Für ein Quadrat den Wert mit sich selbst multiplizieren: `{13-002}*{13-002}`. `^` und `**`
   funktionieren nicht.
 
 | Was soll berechnet werden? | Eintrag in `formula` |
@@ -156,18 +156,18 @@ python Tools/kpi_catalogue_gui.py
 ![GUI](img/gui.png)
 
 - Es gibt zwei Tabs: **KPIs** und **Measures**.
-- Mit einem **Doppelklick** auf eine Zelle bearbeitest du sie. Enter übernimmt, Esc bricht ab.
+- Mit einem **Doppelklick** auf eine Zelle bearbeiten. Enter übernimmt, Esc bricht ab.
 - **Add KPI… / Add Measure…** legt einen neuen Eintrag an, **Delete selected** löscht die
   markierten Zeilen und **Undo** macht den letzten Schritt rückgängig.
-- **Use**: Wenn du den Haken entfernst, wird die Zeile im Graphen nicht benutzt. In der CSV
+- **Use**: Wenn man den Haken entfernt, wird die Zeile im Graphen nicht benutzt. In der CSV
   wird sie nur mit `#` auskommentiert, nicht gelöscht.
 - **Build graph** baut den Graphen direkt aus der GUI.
 - Änderungen werden sofort in den CSV-Dateien gespeichert. Die GUI prüft dabei deine Eingaben,
   z. B. ob alle IDs einer Formel existieren.
 
-Wer was darf, stellst du oben in `Tools/kpi_catalogue_gui.py` mit `AUTHOR = "..."` ein:
+Wer was darf, stellt man oben in `Tools/kpi_catalogue_gui.py` mit `AUTHOR = "..."` ein:
 `"Admin"` darf alles, `"User"` darf nur lesen und kommentieren. Mit einem eigenen Namen
-(z. B. `"Alina"`) kannst du eigene Einträge anlegen, bearbeiten und löschen.
+(z. B. `"Alina"`) kannst man eigene Einträge anlegen, bearbeiten und löschen.
 
 ### Schritt 2: Struktur (`Resources/structure.csv`)
 
@@ -178,7 +178,7 @@ festen Buchstaben:
 
 Die `node_id` ist der ganze Pfad von links nach rechts. Jede Ebene besteht aus ihrem Buchstaben
 plus einer Nummer, verbunden mit Bindestrichen. `C1-F1-L2-W1-P2` heißt also: Prozess 2 in
-Zelle 1 der Linie 2 in Fabrik 1 der Firma 1. Die Nummern zählst du je übergeordnetem Knoten ab 1.
+Zelle 1 der Linie 2 in Fabrik 1 der Firma 1. Die Nummern zählt man je übergeordnetem Knoten ab 1.
 
 | Spalte | Inhalt |
 |---|---|
@@ -241,10 +241,10 @@ measure_id;location_id;value
 44-101;C1-F1-L2-W1-P2;52000
 ```
 
-- Normalerweise trägst du Messwerte an den **Prozessen** ein. Für die höheren Ebenen werden sie
+- Normalerweise trägt man Messwerte an den **Prozessen** ein. Für die höheren Ebenen werden sie
   automatisch addiert.
-- Werte, die man nicht addieren darf (Durchschnitte, Preise), trägst du einmal direkt am höheren
-  Knoten ein, z. B. an `C1`.
+- Werte, die man nicht addieren darf (Durchschnitte, Preise), einmal direkt am höheren
+  Knoten eintragen, z. B. an `C1`.
 - Ein KPI wird nur berechnet, wenn **alle** seine Eingänge vorhanden sind. Fehlt an einem
   Prozess ein Wert, ist der KPI dort und auf allen Ebenen darüber „nicht berechenbar“.
   Verbraucht ein Prozess etwas nicht, trag also `0` ein statt die Zeile wegzulassen.
@@ -255,7 +255,7 @@ measure_id;location_id;value
 python build_kpi_graph.py
 ```
 
-Du kannst dafür auch in der GUI auf **Build graph** klicken. Die Ergebnisse landen in `Output/`:
+Man kann dafür auch in der GUI auf **Build graph** klicken. Die Ergebnisse landen in `Output/`:
 
 - `kpi_model.html` ist der Graph. Er öffnet sich automatisch im Browser.
 - `log.txt` listet je Ort jeden KPI mit seinem Wert und dem Zielstatus auf: `[reached]`, `[missed]`
