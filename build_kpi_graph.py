@@ -70,8 +70,8 @@ PRUNE_SUM_EDGES = False          # True: auch Summen-Kanten unter der Schwelle a
 # Messgroessen erst ab dieser Ebene aufwaerts ANZEIGEN (Berechnung nutzt weiterhin alle).
 # "Process" = alle anzeigen, "Work Cell" = Prozess-Messgroessen ausblenden, ...
 MEASURE_MIN_LEVEL = "Work Cell"
-# Dasselbe fuer KPIs: "Process" = alle anzeigen, "Line" = nur Line, Factory, Company, ...
-KPI_MIN_LEVEL = "Process"
+# Dasselbe fuer KPIs: "Work Cell" = alle anzeigen, "Line" = nur Line, Factory, Company, ...
+KPI_MIN_LEVEL = "Work Cell"
 
 MAX_SIZE = 60.0                  # groesster Knoten
 MIN_RATIO = 0.25                 # kleinster Knoten = 25% des groessten
