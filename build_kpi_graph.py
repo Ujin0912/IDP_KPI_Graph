@@ -19,6 +19,9 @@ interaktiven PyVis-Fenster (HTML im Browser).
   Zeilen, die mit '#' beginnen, gelten in allen CSV-Dateien als auskommentiert und
   werden ignoriert (die Kopfzeile darf nicht auskommentiert werden).
 
+  CONVERT_EXCEL = True (Konfiguration): wandelt vorher die beiden Excel-Kataloge aus
+  Resources/ in CSV um und setzt sich danach selbst wieder auf False.
+
 Ebenen:
   - Company > Factory > Line > Work Cell > Process
   - MEASURE_MIN_LEVEL / KPI_MIN_LEVEL (Konfiguration): Messgroessen bzw. KPIs werden erst
@@ -80,6 +83,10 @@ MIN_RATIO = 0.25                 # kleinster Knoten = 25% des groessten
 STATUS_BORDER = {"reached": "#2E7D32", "missed": "#C62828", "no target": "#9E9E9E"}
 
 OPEN_IN_BROWSER = True           # HTML nach dem Erzeugen automatisch oeffnen
+# True: vor dem Graphen Resources/kpi_catalogue.xlsx und measure_catalogue.xlsx in CSV
+# umwandeln (Tools/excel_to_csv.py). Ueberschreibt die CSVs inkl. GUI-Aenderungen!
+# Wird nach erfolgreicher Umwandlung automatisch wieder auf False gesetzt.
+CONVERT_EXCEL = False
 
 
 # --- Hilfen ----------------------------------------------------------------
@@ -110,6 +117,34 @@ def path(loc):
         names.append(structure[loc]["label"])
         loc = parent_of[loc]
     return " > ".join(reversed(names))
+
+
+# --- Optional: Excel-Kataloge vorher in CSV umwandeln ----------------------
+def convert_excel_catalogues():
+    """Ruft Tools/excel_to_csv.py fuer beide Kataloge auf und setzt danach
+    CONVERT_EXCEL in dieser Datei wieder auf False (damit die neuen CSVs beim
+    naechsten Lauf nicht erneut ueberschrieben werden)."""
+    import sys
+    sys.path.insert(0, str(BASE / "Tools"))
+    import excel_to_csv                            # pandas wird nur hier gebraucht
+
+    # Beide Excel-Dateien muessen da sein, sonst wird gar nichts umgewandelt
+    missing = [p for p in (excel_to_csv.KPI_EXCEL, excel_to_csv.MEASURE_EXCEL) if not p.exists()]
+    if missing:
+        raise FileNotFoundError("CONVERT_EXCEL = True, aber nicht gefunden: "
+                                + ", ".join(str(p) for p in missing))
+    excel_to_csv.convert_all()
+
+    # Schalter in dieser Datei zuruecksetzen
+    script = Path(__file__).resolve()
+    text = script.read_text(encoding="utf-8")
+    text = re.sub(r"^CONVERT_EXCEL = True", "CONVERT_EXCEL = False", text, count=1, flags=re.M)
+    script.write_text(text, encoding="utf-8")
+    print("CONVERT_EXCEL wurde wieder auf False gesetzt.")
+
+
+if CONVERT_EXCEL:
+    convert_excel_catalogues()
 
 
 # --- Eingaben: Kataloge ----------------------------------------------------

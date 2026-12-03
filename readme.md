@@ -63,34 +63,26 @@ Trennzeichen. Alle Befehle werden im Ordner `IDP` mit aktiver venv ausgeführt.
 
 ### Schritt 1: Kennzahlen- und Messgrößenkatalog
 
-Zwei Excel-Dateien im Ordner `Resources/` ablegen:
+Das Programm arbeitet mit zwei Katalogen im Ordner `Resources/`:
 
-- `kpi_catalogue.xlsx`: die Kennzahlen (KPIs), also alles, was berechnet wird
-- `measure_catalogue.xlsx`: die Messgrößen, also die Rohdaten, die gemessen werden
+- `kpi_catalogue.csv`: die Kennzahlen (KPIs) -> Alles, was berechnet wird
+- `measure_catalogue.csv`: die Messgrößen -> die Rohdaten, die gemessen werden
 
-Anschließend werden sie in CSV-Dateien umgewandelt:
-
-```
-python Tools/excel_to_csv.py
-```
-
-Dabei entstehen `kpi_catalogue.csv` und `measure_catalogue.csv` in `Resources/`. Mit diesen
-Dateien arbeitet das Programm. **Achtung:** Vorhandene CSV-Dateien werden dabei überschrieben,
-einschließlich Änderungen, die zuvor in der GUI vorgenommen wurden (siehe Schritt 5).
+Die Kataloge können direkt als CSV-Datei angelegt oder als Excel-Datei hinterlegt und
+umgewandelt werden (siehe [Kataloge als Excel-Datei hinterlegen](#kataloge-als-excel-datei-hinterlegen)).
 
 **Regeln für beide Tabellen**
 
 - In der ersten Zeile stehen die Spaltennamen, **genau so geschrieben** wie unten (klein, mit
-  Unterstrich). Die Reihenfolge der Spalten ist egal.
+  Unterstrich). Die Reihenfolge der Spalten ist egal. Bei Excel-Dateien kann die Zeile mit den
+  Spaltennamen auch weiter unten stehen (siehe unten).
 - `dimension` darf nur **Environmental**, **Economic** oder **Social** sein.
 - Jede ID darf nur einmal vorkommen, auch nicht in beiden Tabellen zusammen. Sie darf keine
   Leerzeichen, Semikolons oder geschweiften Klammern enthalten. Üblich sind IDs wie `13-001`.
 - Kommazahlen mit Punkt schreiben: `0.4`, nicht `0,4`.
 - `author` darf leer bleiben. Leere Felder werden automatisch mit „Standard“ aufgefüllt.
 
-> Tipp: Wandelt Excel eine ID in ein Datum um, die ID-Spalte als „Text“ formatieren.
-
-#### KPI-Katalog (`kpi_catalogue.xlsx`)
+#### KPI-Katalog (`kpi_catalogue.csv`)
 
 | kpi_id | label | node_type | dimension | subdimension | unit | formula | target | target_direction | levels | author | comment |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -114,11 +106,11 @@ einschließlich Änderungen, die zuvor in der GUI vorgenommen wurden (siehe Schr
 | `comment` | freier Kommentar |
 
 **Zu `levels`:** Auf der untersten genannten Ebene wird mit der Formel gerechnet. Darüber wird
-addiert, eine Line ist also die Summe ihrer Work Cells usw. Anteile und Quotienten (%, pro Stück)
+addiert, eine Line ist dann die Summe ihrer Work Cells usw. Anteile und Quotienten (%, pro Stück)
 werden deshalb nur auf **einer** Ebene eingetragen, z. B. nur `Company`. Sonst würden Prozente
 addiert (Stand jetzt).
 
-#### Messgrößenkatalog (`measure_catalogue.xlsx`)
+#### Messgrößenkatalog (`measure_catalogue.csv`)
 
 | measure_id | label | dimension | subdimension | unit | author | comment |
 |---|---|---|---|---|---|---|
@@ -147,6 +139,50 @@ Die Spalten bedeuten dasselbe wie im KPI-Katalog. Messgrößen haben keine Forme
 | Energie pro Auto (neue ID `13-005`) = Gesamtenergie / produzierte Autos | `{13-001}/{44-101}` |
 | Beispielkennzahl (`13-006`) = 2 × erneuerbar − (3 + 5 × fossil)² | `2*{13-101}-(3+5*{13-102})*(3+5*{13-102})` |
 
+#### Kataloge als Excel-Datei hinterlegen
+
+Statt die CSV-Dateien von Hand anzulegen, können die Kataloge auch als Excel-Dateien in
+`Resources/` abgelegt werden:
+
+- `kpi_catalogue.xlsx` für den KPI-Katalog
+- `measure_catalogue.xlsx` für den Messgrößenkatalog
+
+Die Excel-Tabellen müssen nicht genauso aufgebaut sein wie die Beispiele oben. Es müssen nur die
+**Spaltennamen übereinstimmen**:
+
+- Alle Spalten aus den Tabellen oben müssen vorhanden sein, genau so geschrieben. Ausnahme:
+  `target` und `target_direction` im KPI-Katalog dürfen fehlen, sie bleiben dann leer.
+- Die Reihenfolge der Spalten ist egal. Weitere Spalten (z. B. Quellen aus einem größeren
+  Katalog) dürfen vorhanden sein, werden aber nicht in die CSV übernommen.
+- Fehlt eine Spalte, bricht die Umwandlung mit einer Meldung ab, welche Spalte fehlt. Es wird
+  dann keine CSV-Datei überschrieben.
+
+> **Wichtig:** Vor dem Umwandeln oben in `Tools/excel_to_csv.py` für jede Datei eintragen, in
+> welcher Zeile die Spaltennamen stehen und in welcher Zeile die Daten beginnen. Gezählt wird
+> wie in Excel, ab 1:
+>
+> ```python
+> KPI_HEADER_ROW = 1            # Zeile mit den Spaltennamen in kpi_catalogue.xlsx
+> KPI_DATA_START_ROW = 2        # erste Zeile mit Daten in kpi_catalogue.xlsx
+> MEASURE_HEADER_ROW = 1        # dasselbe für measure_catalogue.xlsx
+> MEASURE_DATA_START_ROW = 2
+> ```
+>
+> Stimmen die Zahlen nicht, wird eine falsche Zeile als Spaltennamen gelesen, und die
+> Umwandlung meldet fehlende Spalten.
+
+Umgewandelt wird mit:
+
+```
+python Tools/excel_to_csv.py
+```
+
+Dabei entstehen `kpi_catalogue.csv` und `measure_catalogue.csv` in `Resources/`. **Achtung:**
+Vorhandene CSV-Dateien werden dabei überschrieben, einschließlich Änderungen, die zuvor in der
+GUI vorgenommen wurden (siehe Schritt 5).
+
+> Tipp: Wandelt Excel eine ID in ein Datum um, die ID-Spalte als „Text“ formatieren.
+
 Später lassen sich die Kataloge auch ohne Excel direkt in der GUI ändern (siehe Schritt 5).
 
 ### Schritt 2: Struktur (`Resources/structure.csv`)
@@ -157,7 +193,7 @@ Es gibt fünf Ebenen, jede mit einem festen Buchstaben:
 **C**ompany → **F**actory → **L**ine → **W**ork Cell → **P**rocess
 
 Die `node_id` ist der vollständige Pfad von links nach rechts. Jede Ebene besteht aus ihrem
-Buchstaben plus einer Nummer, verbunden mit Bindestrichen. `C1-F1-L2-W1-P2` bedeutet also:
+Buchstaben plus einer Nummer, verbunden mit Bindestrichen. `C1-F1-L2-W1-P2` bedeutet:
 Prozess 2 in Zelle 1 der Linie 2 in Fabrik 1 der Firma 1. Die Nummerierung beginnt je
 übergeordnetem Knoten bei 1.
 
