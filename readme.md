@@ -1,5 +1,29 @@
 # KPI Node-Link Graph
 
+## Motivation
+Nachhaltigkeit gewinnt für produzierende Unternehmen zunehmend an Bedeutung sowohl für die Einhaltung gesetzlicher Vorgaben, als auch für eine jährliche Steigerung der langfristigen Wettbewerbsfähigkeit. Dabei wird Nachhaltigkeit meist in drei Dimensionen unterteilt: **Ökologie** (Environmental), **Ökonomie** (Economic) und **Soziales** (Social). Um Fortschritte in diesen Bereichen zu steuern – etwa den Ausstoß von Treibhausgasen zu senken oder die Ressourceneffizienz bei gleichzeitigem Umsatzwachstum zu steigern –, müssen Unternehmen Produktionsdaten systematisch erfassen und anhand geeigneter Kennzahlen bewerten.
+
+In der Praxis stoßen klassische Berichte und Dashboards jedoch schnell an ihre Grenzen: Sie stellen Messwerte und Kennzahlen meist isoliert dar. Bei einer großen Menge an Produktionsdaten lässt sich dadurch kaum erkennen, wie einzelne Prozesse miteinander zusammenhängen, wo Zielkonflikte oder Synergien zwischen den Nachhaltigkeitsdimensionen entstehen und welche Stellschrauben den größten Hebel bieten. Um genau diese Abhängigkeiten transparent und übertragbar abzubilden, wurde dieses Programm entwickelt.
+
+Grundlegend unterscheidet das System zwischen **Messgrößen** (*Measures*) und **Leistungskennzahlen** (*KPIs*):
+
+- **Messgrößen** sind direkt erfasste, quantitative Rohdaten einzelner Prozesse oder Maschinen (z. B. Strom-, Gas- oder Kraftstoffverbrauch sowie Produktionsmengen).
+- **KPIs** sind daraus berechnete, kontextualisierte Kennzahlen (z. B. Gesamtenergieverbrauch oder Anteil erneuerbaren Stroms) [TODO: Referenz zum KPI-Katalog ergänzen].
+
+Die zugrunde liegenden Kataloge sind bewusst flexibel gestaltet: Neben vordefinierten Kennzahlen können über eine grafische Benutzeroberfläche (GUI) jederzeit eigene Messgrößen, Formeln und Zielwerte ohne Programmierkenntnisse ergänzt oder angepasst werden. Zudem lassen sich die Daten auf eine beliebige Unternehmensstruktur über fünf Hierarchieebenen hinweg (**Process → Work Cell → Line → Factory → Company**) abbilden und automatisch aggregieren. Dadurch ist das Werkzeug universell auf verschiedene Fabriken, Produktionslinien und Datensätze übertragbar.
+
+Um die berechneten Zusammenhänge intuitiv erfassbar zu machen, überführt das Programm alle Daten in einen interaktiven **Node-Link-Graphen** im Browser (*[Insert Graph]*). Dieser macht zentrale Informationen auf einen Blick sichtbar:
+
+- **Knotenfarbe & -größe** zeigen die jeweilige Nachhaltigkeitsdimension sowie die Anzahl der einfließenden Messwerte.
+- **Rahmenfarbe** signalisiert direkt, ob ein definierter Zielwert erreicht oder verfehlt wurde.
+- **Gerichtete Kanten (Pfeile)** verdeutlichen die Wirkungsrichtung, während ihre Linienstärke die Einflussstärke widerspiegelt (unwesentliche Einflüsse lassen sich über einen Relevanzfaktor ausblenden).
+- **Detailansicht (Click)** liefert zu jedem Knoten den konkreten Wert, die Berechnungsformel und die zugehörige Produktionsebene.
+
+So unterstützt die Visualisierung dabei, komplexe Wirkungsketten in der Produktion schnell zu durchdringen, Engpässe zu lokalisieren und datenbasierte Entscheidungen gezielt auf die wirkungsvollsten Prozesse auszurichten.
+
+Im folgenden Abschnitt beschreibt die Dokumentation die Einrichtung sowie die schrittweise Nutzung des Programms.
+
+## Dokumentation
 Dieses Projekt zeigt, wie Nachhaltigkeits-Kennzahlen (KPIs) in einer Produktion zusammenhängen.
 Werden zum Beispiel Messwerte wie der Stromverbrauch eines Prozesses eingegeben, berechnet das
 Programm daraus alle KPIs aus dem Katalog und erstellt einen Graphen im Browser.
