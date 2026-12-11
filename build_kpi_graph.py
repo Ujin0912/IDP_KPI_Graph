@@ -447,7 +447,7 @@ net.toggle_physics(False)
 
 def tooltip(kid, loc, d):
     c = catalogue[kid]
-    lines = [f"<b>{c['label']}</b> ({kid})",
+    lines = [f"{c['label']} ({kid})",
              f"Typ: {c['node_type']}",
              f"Dimension: {c['dimension']} / {c['subdimension']}",
              f"Wert: {d['value']:,.2f} {c['unit']}",
@@ -461,10 +461,10 @@ def tooltip(kid, loc, d):
     else:
         lines.append("eingereichter Messwert")
     if c["target"]:
-        lines.append(f"Ziel: {c['target']} ({c['target_direction']}) &rarr; {d['status']}")
+        lines.append(f"Ziel: {c['target']} ({c['target_direction']}) -> {d['status']}")
     if d["pruned_share"]:
         lines.append(f"ausgeblendeter Einfluss: {d['pruned_share']:.0%}")
-    return "<br>".join(lines)
+    return "\n".join(lines)
 
 
 for (kid, loc), d in inst.items():
@@ -507,6 +507,9 @@ if inst:
 
 out_html = OUT / "kpi_model.html"
 net.write_html(str(out_html), open_browser=False, notebook=False)
+html = out_html.read_text(encoding="utf-8")
+html = html.replace("</head>", "<style>.vis-tooltip { white-space: pre-line; }</style></head>", 1)
+out_html.write_text(html, encoding="utf-8")
 
 if OPEN_IN_BROWSER:
     import webbrowser

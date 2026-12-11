@@ -172,7 +172,7 @@ Statt die CSV-Dateien von Hand anzulegen, können die Kataloge auch als Excel-Da
 - `measure_catalogue.xlsx` für den Messgrößenkatalog
 
 Die Excel-Tabellen müssen nicht genauso aufgebaut sein wie die Beispiele oben. Es müssen nur die
-**Spaltennamen übereinstimmen**:
+**Spaltennamen der Exceldatei übereinstimmen mit denen der .csv Datei aus dem Beispiel**:
 
 - Alle Spalten aus den Tabellen oben müssen vorhanden sein, genau so geschrieben. Ausnahme:
   `target` und `target_direction` im KPI-Katalog dürfen fehlen, sie bleiben dann leer.
@@ -359,6 +359,39 @@ zu sehen.
 **Berechtigungen** werden oben in `Tools/kpi_catalogue_gui.py` über `AUTHOR = "..."` festgelegt:
 `"Admin"` darf alles, `"User"` darf nur lesen und kommentieren. Mit einem eigenen Namen
 (z. B. `"Alina"`) lassen sich eigene Einträge anlegen, bearbeiten, löschen und ausblenden.
+
+### Schritt 6: Visualisierung
+
+Nach dem Bauen öffnet sich der Graph `Output/kpi_model.html` im Browser:
+
+![img_2.png](img_2.png)
+
+**Was man sieht**
+
+- Jeder **Knoten** ist eine Messgröße oder ein KPI an einem bestimmten Ort. Die Beschriftung
+  zeigt den Namen und die Position in der Struktur, z. B. `Electricity consumption` an `C1-F1`.
+- Der Graph wird von links nach rechts gelesen: Links stehen die Messwerte (wenn nicht ausgeblendet), rechts die daraus
+  berechneten KPIs. Höhere Ebenen (Line, Factory, Company) liegen weiter rechts.
+- Die **Knotenfarbe** zeigt die Dimension (siehe Legende). Je heller die Farbe, desto niedriger
+  die Ebene: Ein Prozess ist heller als die Company.
+- Die **Rahmenfarbe** zeigt den Zielstatus: grün = Ziel erreicht, rot = verfehlt,
+  grau = kein Ziel.
+- Die **Knotengröße** zeigt, wie viele Messwerte in den Knoten einfließen.
+- Die **Pfeile** zeigen, welcher Knoten in welchen einfließt. Je **dicker** eine Kante, desto
+  größer der Einfluss: Ist ein Kindknoten z. B. doppelt so groß wie ein anderer und ergeben
+  beide zusammen den Elternknoten, ist seine Kante doppelt so dick.
+
+**Was man machen kann**
+
+- Fährt man mit der Maus über einen Knoten oder klickt ihn an, erscheinen weitere Details:
+  Wert, Formel bzw. Summe, Ebene und gegebenenfalls das Ziel. Über einer
+  Kante steht ihr Anteil am Elternknoten.
+- Knoten lassen sich mit der Maus **verschieben**, falls sich Beschriftungen überlappen.
+- Mit dem Mausrad wird **gezoomt**. Zieht man den Hintergrund, verschiebt sich die ganze
+  Ansicht.
+
+Verschobene Knoten werden nicht gespeichert. Beim nächsten Bauen steht alles wieder an seinem
+Platz.
 
 ---
 
